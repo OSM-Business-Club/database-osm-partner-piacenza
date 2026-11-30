@@ -3427,7 +3427,22 @@ async function eseguiLogin() {
 
   sessione = { ruolo, nome, email };
   sessionStorage.setItem('cfpc_sessione', JSON.stringify(sessione));
+  if (ruolo === 'superadmin') riallineaElencoPiacenza();
   avviaApp();
+}
+
+/* Quando entra il Super Admin, tutti gli utenti del Database vengono (ri)scritti nell'elenco accessi
+   di Piacenza: così un account creato quando la scrittura nell'elenco era fallita viene abilitato
+   da solo. Si aggiungono soltanto email, non se ne toglie nessuna. */
+async function riallineaElencoPiacenza() {
+  const utenti = {};
+  getUtenti().forEach(u => { if (u && u.email) utenti[u.email.trim().toLowerCase()] = true; });
+  if (!Object.keys(utenti).length) return;
+  try {
+    await db.collection('accesso-osm').doc('elenco-piacenza').set({ utenti }, { merge: true });
+  } catch (e) {
+    console.error('[Clienti Fermi] Errore riallineamento elenco accessi Piacenza:', e);
+  }
 }
 
 async function eseguiLogout() {
